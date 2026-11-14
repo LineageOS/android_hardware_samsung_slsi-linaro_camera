@@ -1933,7 +1933,16 @@ status_t ExynosCamera::m_createCaptureFrameFunc(void)
     request->getFactoryAddrList(FRAME_FACTORY_TYPE_REPROCESSING, &captureFactoryAddrList);
     CLOGD("[R%d F%d] Create CaptureFrame of request", request->getKey(), request->getFrameCount());
 
+#if defined(NUM_OF_MCSC_OUTPUT_PORTS) && (NUM_OF_MCSC_OUTPUT_PORTS == 1)
+    /*
+     * There is no MCSC JPEG port with a single MCSC output: the JPEG source
+     * has to come from the MCSC output port (YUV stall port 0).
+     */
+    m_configurations->setModeValue(CONFIGURATION_YUV_STALL_PORT, 0);
+    m_configurations->setModeValue(CONFIGURATION_YUV_STALL_PORT_USAGE, YUV_STALL_USAGE_PICTURE);
+#else
     m_configurations->setModeValue(CONFIGURATION_YUV_STALL_PORT_USAGE, YUV_STALL_USAGE_DSCALED);
+#endif
 
 #ifdef DEBUG_FUSION_CAPTURE_DUMP
     captureNum++;
@@ -4295,6 +4304,10 @@ status_t ExynosCamera::m_captureFrameHandler(ExynosCameraRequestSP_sprt_t reques
             streamRequested[id % HAL_STREAM_ID_MAX] = true;
 
             if (yuvStallPortUsage == YUV_STALL_USAGE_PICTURE) {
+#if defined(NUM_OF_M2M_MCSC_OUTPUT_PORTS) && (NUM_OF_M2M_MCSC_OUTPUT_PORTS == 1)
+                /* The ISP capture output is the input of the M2M MCSC */
+                targetfactory->setRequest(PIPE_ISPC_REPROCESSING, true);
+#endif
                 pipeId = yuvStallPort + PIPE_MCSC0_REPROCESSING;
                 targetfactory->setRequest(pipeId, true);
                 dsInputPortId = yuvStallPort + MCSC_PORT_MAX;
@@ -6527,6 +6540,26 @@ status_t ExynosCamera::configureStreams(camera3_stream_configuration *stream_lis
 
     int onePortId = -1, secondPortId = -1;
     m_getOnePortId(NULL, NULL, &onePortId, &secondPortId);
+#if defined(NUM_OF_MCSC_OUTPUT_PORTS) && (NUM_OF_MCSC_OUTPUT_PORTS == 1)
+    /*
+     * The MCSC has a single output (port 0). Move the stream that has to come
+     * out of the MCSC to port 0, the other one is scaled by the SW MCSC.
+     */
+    if (onePortId > 0) {
+        ret = m_streamManager->swapYuvOutputPortId(onePortId, 0);
+        if (ret != NO_ERROR) {
+            CLOGE("Failed to move the MCSC stream to port 0. ret %d", ret);
+            return ret;
+        }
+        m_getOnePortId(NULL, NULL, &onePortId, &secondPortId);
+    }
+
+    /*
+     * The JPEG source is the MCSC output port (YUV_STALL_USAGE_PICTURE), set
+     * it before the reprocessing factory sizes its MCSC capture node.
+     */
+    m_configurations->setModeValue(CONFIGURATION_YUV_STALL_PORT, 0);
+#endif
     m_configurations->setOnePortId(onePortId);
     m_configurations->setSecondPortId(secondPortId);
     CLOGD("set onePortId(%d), secondPortId(%d)", onePortId, secondPortId);
@@ -8311,6 +8344,39 @@ void ExynosCamera::m_getOnePortId(ExynosCameraRequestSP_sprt_t request, bool *is
         onePortId = -1;
         secondPortId = -1;
     }
+
+#if defined(NUM_OF_MCSC_OUTPUT_PORTS) && (NUM_OF_MCSC_OUTPUT_PORTS == 1)
+    /*
+     * The type based pairing above misses two streams of the same type
+     * (e.g. two GPU_TEXTURE streams, both classified as PREVIEW). With a
+     * single MCSC output every other YUV stream has to come from the SW_MCSC,
+     * so pair the remaining one here: the larger stream comes out of the
+     * MCSC and the smaller one is scaled from it.
+     */
+    if (onePortId > -1 && secondPortId < 0) {
+        for (int port = ExynosCameraParameters::YUV_0; port < ExynosCameraParameters::YUV_MAX; port++) {
+            if (port == onePortId || m_streamManager->getYuvStreamId(port) < 0)
+                continue;
+
+            ExynosCameraStream *streamA = NULL, *streamB = NULL;
+            uint32_t wA = 0, hA = 0, wB = 0, hB = 0;
+            m_streamManager->getStream(m_streamManager->getYuvStreamId(onePortId), &streamA);
+            m_streamManager->getStream(m_streamManager->getYuvStreamId(port), &streamB);
+            if (streamA != NULL)
+                streamA->getSize(&wA, &hA);
+            if (streamB != NULL)
+                streamB->getSize(&wB, &hB);
+
+            if (wB * hB > wA * hA) {
+                secondPortId = onePortId;
+                onePortId = port;
+            } else {
+                secondPortId = port;
+            }
+            break;
+        }
+    }
+#endif
 #else
     //NOTE: could be multiple CALLBACK streams
     //Priority1: HAL_STREAM_ID_PREVIEW
@@ -8829,7 +8895,7 @@ status_t ExynosCamera::m_previewFrameHandler(ExynosCameraRequestSP_sprt_t reques
 #endif
 
 #if defined(USE_SW_MCSC) && (USE_SW_MCSC == true)
-    if (secondPortId > -1 && request->hasStream(m_streamManager->getYuvStreamId(secondPortId))) {
+    if (secondPortId > -1 && request->hasStreamExact(m_streamManager->getYuvStreamId(secondPortId))) {
         targetfactory->setRequest(PIPE_SW_MCSC, true);
     }
 #endif
@@ -12116,7 +12182,7 @@ status_t ExynosCamera::m_handlePreviewFrame(ExynosCameraFrameSP_sptr_t frame, in
         /* send yuv stream result of SW_MCSC output from secondPortId */
         int secondPipeId = (m_configurations->getSecondPortId() % ExynosCameraParameters::YUV_MAX) + PIPE_MCSC0;
         streamId = m_streamManager->getYuvStreamId(m_configurations->getSecondPortId());
-        if (request->hasStream(streamId)) {
+        if (request->hasStreamExact(streamId)) {
 #ifdef SUPPORT_HW_GDC
             if (m_configurations->isSupportedFunction(SUPPORTED_FUNCTION_GDC) == true
                     && (streamId == HAL_STREAM_ID_VIDEO)) {
@@ -12169,7 +12235,7 @@ status_t ExynosCamera::m_handlePreviewFrame(ExynosCameraFrameSP_sptr_t frame, in
         /* send yuv stream result of MCSC output from onePortId */
         int onePipeId = (m_configurations->getOnePortId() % ExynosCameraParameters::YUV_MAX) + PIPE_MCSC0;
         streamId = m_streamManager->getYuvStreamId(m_configurations->getOnePortId());
-        if (request->hasStream(streamId)) {
+        if (request->hasStreamExact(streamId)) {
 #ifdef SUPPORT_HW_GDC
             if (m_configurations->isSupportedFunction(SUPPORTED_FUNCTION_GDC) == true
                     && (streamId == HAL_STREAM_ID_VIDEO)) {
@@ -23223,7 +23289,8 @@ status_t ExynosCamera::m_setVendorBuffers()
 
 #if defined(USE_SW_MCSC) && (USE_SW_MCSC == true)
     if (m_configurations->getSecondPortId() > -1) {
-        int streamId =  m_streamManager->getYuvStreamId(m_configurations->getOnePortId());
+        /* a second stream of the same type is registered as id + HAL_STREAM_ID_MAX */
+        int streamId =  m_streamManager->getYuvStreamId(m_configurations->getOnePortId()) % HAL_STREAM_ID_MAX;
         format = m_configurations->getYuvFormat(m_configurations->getOnePortId());
         planeCount =  getYuvPlaneCount(format) + 1;
         m_configurations->getSize(CONFIGURATION_YUV_SIZE, (uint32_t *)&width, (uint32_t *)&height, m_configurations->getOnePortId());

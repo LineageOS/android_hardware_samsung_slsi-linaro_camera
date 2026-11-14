@@ -83,7 +83,8 @@
 #endif
 /* #define YUV_DUMP */
 /* #define DEBUG_STREAM_CONFIGURATIONS */
-#define DEBUG_DUMP_IMAGE
+/* Debug image dumping, also forces a bayer output for every frame */
+//#define DEBUG_DUMP_IMAGE
 #ifdef DEBUG_DUMP_IMAGE
 /*
  * ex. if INTERVAL 10, MAX 100 ? dump image of frameCount 1, 11, 21 .. 91
@@ -432,7 +433,8 @@ plane[0] = 512, other plane[1~N] = 512/2
 #define SUPPORT_VENDOR_TAG_SCENE_DETECTION
 
 #define SUPPORT_VENDOR_TAG_SENSOR_NAME
-#define SUPPORT_VENDOR_TAG_SENSOR_INFO_ARCSOFT_DUAL_CALIB_BLOB
+/* ArcSoft dual camera calibration, there is no dual camera solution */
+//#define SUPPORT_VENDOR_TAG_SENSOR_INFO_ARCSOFT_DUAL_CALIB_BLOB
 #ifdef SUPPORT_VENDOR_TAG_SENSOR_INFO_ARCSOFT_DUAL_CALIB_BLOB
 #define ARCSOFT_DUAL_CALIB_BLOB_PATH "/data/vendor/camera/dual_cal_dump.bin"
 #define ARCSOFT_DUAL_CALIB_BLOB_SIZE (2*1024)
@@ -498,13 +500,15 @@ plane[0] = 512, other plane[1~N] = 512/2
 #define SUPPORT_VENDOR_TAG_SNAPSHOT_EXIF
 #define SUPPORT_VENDOR_TAG_SNAPSHOT_MAKERNOTE
 
-#define SUPPORT_VENDOR_TAG_FACTORY_FOCUS_POS
-#define SUPPORT_VENDOR_TAG_FACTORY_CALIBRATION_STATUS
-#define SUPPORT_VENDOR_TAG_FACTORY_MODULE_ID
-#define SUPPORT_VENDOR_TAG_FACTORY_OIS_GEA
-#define SUPPORT_VENDOR_TAG_FACTORY_OIS_HEA
-#define SUPPORT_VENDOR_TAG_FACTORY_OIS_FW_VER
-#define SUPPORT_VENDOR_TAG_FACTORY_LED_CALIBRATION
+/* Motorola factory vendor tags */
+//#define SUPPORT_VENDOR_TAG_FACTORY_FOCUS_POS
+//#define SUPPORT_VENDOR_TAG_FACTORY_CALIBRATION_STATUS
+//#define SUPPORT_VENDOR_TAG_FACTORY_MODULE_ID
+//#define SUPPORT_VENDOR_TAG_FACTORY_OIS_GEA
+//#define SUPPORT_VENDOR_TAG_FACTORY_OIS_HEA
+//#define SUPPORT_VENDOR_TAG_FACTORY_OIS_FW_VER
+/* Motorola factory feature, its EEPROM map is not part of this tree */
+//#define SUPPORT_VENDOR_TAG_FACTORY_LED_CALIBRATION
 
 #define SUPPORT_VENDOR_TAG_AUX_INFO
 #define SUPPORT_VENDOR_TAG_REMOSAIC
@@ -637,7 +641,8 @@ enum CAMERA_SERV_ID {
 #define USE_CAMERA2_USE_FENCE
 #define USE_SW_FENCE
 
-//#define SENSOR_NAME_GET_FROM_FILE
+/* Samsung kernels report the probed sensor of each slot in sysfs */
+#define SENSOR_NAME_GET_FROM_FILE
 
 /* #define RESERVED_MEMORY_ENABLE */
 #define RESERVED_BUFFER_COUNT_MAX       (0)
@@ -666,29 +671,42 @@ enum CAMERA_SERV_ID {
 
 #ifdef SENSOR_NAME_GET_FROM_FILE
 #define SENSOR_NAME_PATH_BACK "/sys/class/camera/rear/rear_sensorid"
-#define SENSOR_NAME_PATH_BACK_1 "/sys/class/camera/rear/rear2_sensorid"
+/*
+ * Samsung names the sysfs nodes after the camera, not the sensor slot:
+ * rear2 is the ultra wide (CAMERA_ID_BACK_3), rear3 the depth sensor
+ * (CAMERA_ID_BACK_2) and rear4 the macro (CAMERA_ID_BACK_4).
+ */
+#define SENSOR_NAME_PATH_BACK_1 "/sys/class/camera/rear/rear3_sensorid"
+#define SENSOR_NAME_PATH_BACK_2 "/sys/class/camera/rear/rear2_sensorid"
+#define SENSOR_NAME_PATH_BACK_3 "/sys/class/camera/rear/rear4_sensorid"
 #define SENSOR_NAME_PATH_FRONT "/sys/class/camera/front/front_sensorid"
 #define SENSOR_NAME_PATH_SECURE "/sys/class/camera/secure/secure_sensorid"
 #endif
 
 /* EEPROM */
-#define SENSOR_FW_GET_FROM_FILE
+/* The calibration is applied by the kernel / ISP firmware */
+//#define SENSOR_FW_GET_FROM_FILE
 #define SENSOR_FW_EEPROM_SIZE   (16 * 1024) // 16K
 
-#define SENSOR_FW_PATH_BACK "/data/vendor/camera/gm1_eeprom_data.bin"
-#define SENSOR_FW_PATH_BACK_1 "/data/vendor/camera/5e9_eeprom_data.bin"
-#define SENSOR_FW_PATH_FRONT "/data/vendor/camera/2x5_otp_cal_data.bin"
+#define SENSOR_FW_PATH_BACK "/sys/class/camera/rear/rear_camfw"
+#define SENSOR_FW_PATH_BACK_1 "/sys/class/camera/rear/rear2_camfw"
+#define SENSOR_FW_PATH_FRONT "/sys/class/camera/front/front_camfw"
 #define SENSOR_FW_PATH_FRONT_1 "/sys/class/camera/front/front2_camfw"
 
 /* flashlight control */
-#define TORCH_REAR_FILE_PATH "/sys/class/leds/fled-s2mu107/fled_mode"
+#define TORCH_REAR_FILE_PATH "/sys/class/camera/flash/rear_flash"
 #define TORCH_FRONT_FILE_PATH "/sys/class/camera/flash/front_torch_flash"
 #define TORCH_REAR2_FILE_PATH "/sys/class/camera/flash/rear_torch_flash2"
 #define TORCH_REAR3_FILE_PATH "/sys/class/camera/flash/rear_torch_flash3"
 
-#define FLASH_ON_VAL "1 1"
-#define FLASH_OFF_VAL "1 0"
-#define SUPPORT_LIMITED_HW_LEVEL_FALSH
+/* Torch strength levels 1-5 as the s2mu106 driver takes them (flashlight_current) */
+#define TORCH_STRENGTH_VALUES { 1001, 1002, 1004, 1006, 1009 }
+/*
+ * Treats STILL_CAPTURE as PREVIEW unless the request has a YUV callback
+ * stream, so the main flash of a JPEG capture never starts and the frame
+ * selector waits for it forever.
+ */
+//#define SUPPORT_LIMITED_HW_LEVEL_FALSH
 
 /* factory led calibration */
 #define LED_CALIBRATION_FILE_PATH "/mnt/vendor/persist/camera/ledcal/rear"
@@ -904,15 +922,16 @@ enum REPROCESSING_BAYER_MODE {
 #define BACK_CAMERA_FLITE_NUM             FIMC_IS_VIDEO_SS0_NUM
 #define BACK_2_CAMERA_FLITE_NUM             FIMC_IS_VIDEO_SS2_NUM
 #define BACK_3_CAMERA_FLITE_NUM             FIMC_IS_VIDEO_SS3_NUM
-#define BACK_4_CAMERA_FLITE_NUM             FIMC_IS_VIDEO_SS6_NUM
+/* Samsung kernels number the sensor devices of the back cameras in a row */
+#define BACK_4_CAMERA_FLITE_NUM             FIMC_IS_VIDEO_SS4_NUM
 
 #define MAIN_CAMERA_FLITE_NUM               BACK_CAMERA_FLITE_NUM
 #define MAIN_1_CAMERA_FLITE_NUM             BACK_2_CAMERA_FLITE_NUM
 
 #define BACK_CAMERA_DEPTH_VC_NUM          FIMC_IS_VIDEO_SS0VC1_NUM
 #define BACK_2_CAMERA_DEPTH_VC_NUM          FIMC_IS_VIDEO_SS2VC1_NUM
-#define BACK_3_CAMERA_DEPTH_VC_NUM          FIMC_IS_VIDEO_SS4VC1_NUM
-#define BACK_4_CAMERA_DEPTH_VC_NUM          FIMC_IS_VIDEO_SS6VC1_NUM
+#define BACK_3_CAMERA_DEPTH_VC_NUM          FIMC_IS_VIDEO_SS3VC1_NUM
+#define BACK_4_CAMERA_DEPTH_VC_NUM          FIMC_IS_VIDEO_SS4VC1_NUM
 
 #define MAIN_CAMERA_DEPTH_VC_NUM            BACK_CAMERA_DEPTH_VC_NUM
 #define MAIN_CAMERA_HAS_OWN_SCC             (false)

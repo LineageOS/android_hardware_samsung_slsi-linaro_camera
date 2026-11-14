@@ -256,6 +256,13 @@ struct ExynosCameraSensorInfoBase *createExynosCameraSensorInfo(int cameraId, __
         sensorInfo = new ExynosCameraSensorGM1SP(sensorId);
         snprintf(sensorInfo->name, sizeof(sensorInfo->name), "GM1SP");
         break;
+#ifdef USE_CAMERA_EXYNOS3830_META
+    /* Samsung kernels use 208-210 for the SR846, SR556 and GC5035 */
+    case SENSOR_NAME_SR846:
+        sensorInfo = new ExynosCameraSensorSR846(sensorId);
+        snprintf(sensorInfo->name, sizeof(sensorInfo->name), "SR846");
+        break;
+#else
     case SENSOR_NAME_OV12A10:
         sensorInfo = new ExynosCameraSensor12A10(sensorId);
         snprintf(sensorInfo->name, sizeof(sensorInfo->name), "12A10");
@@ -267,6 +274,19 @@ struct ExynosCameraSensorInfoBase *createExynosCameraSensorInfo(int cameraId, __
     case SENSOR_NAME_OV16885C:
         sensorInfo = new ExynosCameraSensor16885C(sensorId);
         snprintf(sensorInfo->name, sizeof(sensorInfo->name), "16885C");
+        break;
+#endif
+    case SENSOR_NAME_S5KGM2:
+        sensorInfo = new ExynosCameraSensorGM2(sensorId);
+        snprintf(sensorInfo->name, sizeof(sensorInfo->name), "S5KGM2");
+        break;
+    case SENSOR_NAME_HI1336:
+        sensorInfo = new ExynosCameraSensorHI1336(sensorId);
+        snprintf(sensorInfo->name, sizeof(sensorInfo->name), "HI1336");
+        break;
+    case SENSOR_NAME_GC02M1:
+        sensorInfo = new ExynosCameraSensorGC02M1(sensorId);
+        snprintf(sensorInfo->name, sizeof(sensorInfo->name), "GC02M1");
         break;
     default:
         android_printAssert(NULL, LOG_TAG, "[CAM_ID(%d)]-ASSERT(%s[%d]):Unknown sensorId %d",
@@ -537,9 +557,78 @@ ExynosCameraSensor2X5SP::ExynosCameraSensor2X5SP(int sensorId) : ExynosCameraSen
     supportedCapabilities |= (CAPABILITIES_RAW) | (CAPABILITIES_YUV_REPROCESSING);
 };
 
+/*
+ * The a21s uses the S5K4HA or the SR846 behind the same ultra wide lens.
+ * Values of the stock a21s HAL.
+ */
+static void setUltraWideLensInfo(struct ExynosCameraSensorInfoBase *info)
+{
+    info->lensFacing = ANDROID_LENS_FACING_BACK;
+    info->orientation = BACK_ROTATION;
+
+    info->aperture = 2.28f;
+    info->fNumber = 2.2f;
+    info->focalLength = 1.42f;
+    info->focalLengthIn35mmLength = 13;
+
+    /* fixed focus */
+    info->hyperFocalDistance = 0.0f;
+    info->minimumFocusDistance = 0.0f;
+    info->afModes = AVAILABLE_AF_MODES_FIXED;
+    info->afModesLength = ARRAY_LENGTH(AVAILABLE_AF_MODES_FIXED);
+    info->focusDistanceCalibration = ANDROID_LENS_INFO_FOCUS_DISTANCE_CALIBRATION_UNCALIBRATED;
+    info->max3aRegions[AF] = 0;
+
+    info->flashAvailable = ANDROID_FLASH_INFO_AVAILABLE_FALSE;
+    info->aeModes = AVAILABLE_AE_MODES_NOFLASH;
+    info->aeModesLength = ARRAY_LENGTH(AVAILABLE_AE_MODES_NOFLASH);
+
+    info->sensitivityRange[MIN] = 40;
+    info->sensitivityRange[MAX] = 1600;
+    info->exposureTimeRange[MIN] = 39000L;
+    info->exposureTimeRange[MAX] = 125000000L;
+    info->sensorPhysicalSize[WIDTH] = 3.656f;
+    info->sensorPhysicalSize[HEIGHT] = 2.742f;
+
+    info->horizontalViewAngle[SIZE_RATIO_16_9] = 105.0f;
+    info->horizontalViewAngle[SIZE_RATIO_4_3] = 105.0f;
+    info->horizontalViewAngle[SIZE_RATIO_1_1] = 88.0f;
+    info->horizontalViewAngle[SIZE_RATIO_3_2] = 105.0f;
+    info->horizontalViewAngle[SIZE_RATIO_5_4] = 105.0f;
+    info->horizontalViewAngle[SIZE_RATIO_5_3] = 105.0f;
+    info->horizontalViewAngle[SIZE_RATIO_11_9] = 105.0f;
+    info->verticalViewAngle = 88.0f;
+}
+
 ExynosCameraSensor4HA::ExynosCameraSensor4HA(int sensorId) : ExynosCameraSensor4HABase(sensorId)
 {
-    /* Use ExynosCameraSensorS5K4HABase Constructor */
+    setUltraWideLensInfo(this);
+};
+
+ExynosCameraSensorSR846::ExynosCameraSensorSR846(int sensorId) : ExynosCameraSensor4HABase(sensorId)
+{
+    setUltraWideLensInfo(this);
+};
+
+ExynosCameraSensorGM2::ExynosCameraSensorGM2(int sensorId) : ExynosCameraSensorGM2Base(sensorId)
+{
+    /* Use ExynosCameraSensorGM2Base Constructor */
+};
+
+ExynosCameraSensorHI1336::ExynosCameraSensorHI1336(int sensorId) : ExynosCameraSensorHI1336Base(sensorId)
+{
+    /* Use ExynosCameraSensorHI1336Base Constructor */
+};
+
+ExynosCameraSensorGC02M1::ExynosCameraSensorGC02M1(int sensorId) : ExynosCameraSensorGC02M1Base(sensorId)
+{
+    /*
+     * The stock HAL has no flash on the macro camera and its tuning has no
+     * flash calibration: with the flash on, captures come out magenta.
+     */
+    flashAvailable = ANDROID_FLASH_INFO_AVAILABLE_FALSE;
+    aeModes = AVAILABLE_AE_MODES_NOFLASH;
+    aeModesLength = ARRAY_LENGTH(AVAILABLE_AE_MODES_NOFLASH);
 };
 
 /* Convert Id to the one for HAL. Refer to the enum CAMERA_ID in ExynosCameraSensorInfoBase.h  */
@@ -673,6 +762,11 @@ int getPhysicalIdFromInternalId(int id)
         case CAMERA_ID_BACK_3:
 #ifdef  CAMERA_OPEN_ID_REAR_3
             serviceID = CAMERA_SERVICE_ID_BACK_3;
+#endif
+            break;
+        case CAMERA_ID_BACK_4:
+#ifdef  CAMERA_OPEN_ID_REAR_4
+            serviceID = CAMERA_SERVICE_ID_BACK_4;
 #endif
             break;
 
