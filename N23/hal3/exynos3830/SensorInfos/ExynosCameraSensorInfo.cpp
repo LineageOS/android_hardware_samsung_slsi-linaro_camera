@@ -262,6 +262,10 @@ struct ExynosCameraSensorInfoBase *createExynosCameraSensorInfo(int cameraId, __
         sensorInfo = new ExynosCameraSensorSR846(sensorId);
         snprintf(sensorInfo->name, sizeof(sensorInfo->name), "SR846");
         break;
+    case SENSOR_NAME_GC5035:
+        sensorInfo = new ExynosCameraSensorGC5035(sensorId);
+        snprintf(sensorInfo->name, sizeof(sensorInfo->name), "GC5035");
+        break;
 #else
     case SENSOR_NAME_OV12A10:
         sensorInfo = new ExynosCameraSensor12A10(sensorId);
@@ -608,6 +612,14 @@ ExynosCameraSensor4HA::ExynosCameraSensor4HA(int sensorId) : ExynosCameraSensor4
 ExynosCameraSensorSR846::ExynosCameraSensorSR846(int sensorId) : ExynosCameraSensor4HABase(sensorId)
 {
     setUltraWideLensInfo(this);
+};
+
+ExynosCameraSensorGC5035::ExynosCameraSensorGC5035(int sensorId) : ExynosCameraSensorGC5035Base(sensorId)
+{
+    setUltraWideLensInfo(this);
+    focalLength = 1.67f;
+    sensorPhysicalSize[WIDTH] = 2.885f;
+    sensorPhysicalSize[HEIGHT] = 2.164f;
 };
 
 ExynosCameraSensorGM2::ExynosCameraSensorGM2(int sensorId) : ExynosCameraSensorGM2Base(sensorId)
