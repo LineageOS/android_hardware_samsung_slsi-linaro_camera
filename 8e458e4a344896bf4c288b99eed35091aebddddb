@@ -20,6 +20,23 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "66e502ef_f6ccceaf",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 37560
+      },
+      "writtenOn": "2026-11-30T19:56:39Z",
+      "side": 1,
+      "message": "It would be better to create new structs for this",
+      "revId": "8e458e4a344896bf4c288b99eed35091aebddddb",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "f76546fd_3c24b4e5",
         "filename": "N23/hal3/exynos3830/SensorInfos/ExynosCameraSensorInfo.cpp",
         "patchSetId": 1
