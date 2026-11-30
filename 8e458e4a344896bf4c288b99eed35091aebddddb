@@ -16,6 +16,23 @@
       "message": "https://github.com/LineageOS/charter/blob/main/ai-coding-assistants.md",
       "revId": "8e458e4a344896bf4c288b99eed35091aebddddb",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f76546fd_3c24b4e5",
+        "filename": "N23/hal3/exynos3830/SensorInfos/ExynosCameraSensorInfo.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 625,
+      "author": {
+        "id": 35850
+      },
+      "writtenOn": "2026-11-30T19:49:35Z",
+      "side": 1,
+      "message": "Shouldn\u0027t have a generic name if it\u0027s not for all sensors.",
+      "revId": "8e458e4a344896bf4c288b99eed35091aebddddb",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
