@@ -164,6 +164,16 @@ public:
     ExynosCameraSensorSR846(int sensorId);
 };
 
+struct ExynosCameraSensor4HAFront : public ExynosCameraSensor4HABase {
+public:
+    ExynosCameraSensor4HAFront(int sensorId);
+};
+
+struct ExynosCameraSensorSR846Front : public ExynosCameraSensor4HAFront {
+public:
+    ExynosCameraSensorSR846Front(int sensorId);
+};
+
 struct ExynosCameraSensorGC5035 : public ExynosCameraSensorGC5035Base {
 public:
     ExynosCameraSensorGC5035(int sensorId);

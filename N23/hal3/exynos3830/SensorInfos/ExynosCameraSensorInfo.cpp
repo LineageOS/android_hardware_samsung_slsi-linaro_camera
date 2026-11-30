@@ -213,7 +213,11 @@ struct ExynosCameraSensorInfoBase *createExynosCameraSensorInfo(int cameraId, __
         snprintf(sensorInfo->name, sizeof(sensorInfo->name), "S5K3J1");
         break;
     case SENSOR_NAME_S5K4HA:
-        sensorInfo = new ExynosCameraSensor4HA(sensorId);
+        if (cameraId == CAMERA_ID_FRONT) {
+            sensorInfo = new ExynosCameraSensor4HAFront(sensorId);
+        } else {
+            sensorInfo = new ExynosCameraSensor4HA(sensorId);
+        }
         snprintf(sensorInfo->name, sizeof(sensorInfo->name), "S5K4HA");
         break;
     case SENSOR_NAME_S5K5E9:
@@ -259,7 +263,11 @@ struct ExynosCameraSensorInfoBase *createExynosCameraSensorInfo(int cameraId, __
 #ifdef USE_CAMERA_EXYNOS3830_META
     /* Samsung kernels use 208-210 for the SR846, SR556 and GC5035 */
     case SENSOR_NAME_SR846:
-        sensorInfo = new ExynosCameraSensorSR846(sensorId);
+        if (cameraId == CAMERA_ID_FRONT) {
+            sensorInfo = new ExynosCameraSensorSR846Front(sensorId);
+        } else {
+            sensorInfo = new ExynosCameraSensorSR846(sensorId);
+        }
         snprintf(sensorInfo->name, sizeof(sensorInfo->name), "SR846");
         break;
     case SENSOR_NAME_GC5035:
@@ -612,6 +620,40 @@ ExynosCameraSensor4HA::ExynosCameraSensor4HA(int sensorId) : ExynosCameraSensor4
 ExynosCameraSensorSR846::ExynosCameraSensorSR846(int sensorId) : ExynosCameraSensor4HABase(sensorId)
 {
     setUltraWideLensInfo(this);
+};
+
+ExynosCameraSensor4HAFront::ExynosCameraSensor4HAFront(int sensorId) : ExynosCameraSensor4HABase(sensorId)
+{
+    lensFacing = ANDROID_LENS_FACING_FRONT;
+
+    aperture = 2.28f;
+    fNumber = 2.2f;
+    focalLength = 2.68f;
+    focalLengthIn35mmLength = 26;
+
+    hyperFocalDistance = 0.0f;
+    minimumFocusDistance = 0.0f;
+    afModes = AVAILABLE_AF_MODES_FIXED;
+    afModesLength = ARRAY_LENGTH(AVAILABLE_AF_MODES_FIXED);
+    focusDistanceCalibration = ANDROID_LENS_INFO_FOCUS_DISTANCE_CALIBRATION_UNCALIBRATED;
+    max3aRegions[AF] = 0;
+
+    sensorPhysicalSize[WIDTH] = 3.656f;
+    sensorPhysicalSize[HEIGHT] = 2.742f;
+
+    horizontalViewAngle[SIZE_RATIO_16_9] = 68.0f;
+    horizontalViewAngle[SIZE_RATIO_4_3] = 68.0f;
+    horizontalViewAngle[SIZE_RATIO_1_1] = 53.0f;
+    horizontalViewAngle[SIZE_RATIO_3_2] = 68.0f;
+    horizontalViewAngle[SIZE_RATIO_5_4] = 64.0f;
+    horizontalViewAngle[SIZE_RATIO_5_3] = 67.0f;
+    horizontalViewAngle[SIZE_RATIO_11_9] = 63.0f;
+    verticalViewAngle = 53.0f;
+};
+
+ExynosCameraSensorSR846Front::ExynosCameraSensorSR846Front(int sensorId) : ExynosCameraSensor4HAFront(sensorId)
+{
+    /* Use ExynosCameraSensor4HAFront Constructor */
 };
 
 ExynosCameraSensorGC5035::ExynosCameraSensorGC5035(int sensorId) : ExynosCameraSensorGC5035Base(sensorId)
