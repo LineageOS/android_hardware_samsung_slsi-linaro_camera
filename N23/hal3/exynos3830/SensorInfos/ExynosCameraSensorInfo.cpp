@@ -153,6 +153,8 @@ bool m_getSensorGyroSupport(int cameraId)
     return ret;
 }
 
+static void setFrontLensInfo(struct ExynosCameraSensorInfoBase *info);
+
 struct ExynosCameraSensorInfoBase *createExynosCameraSensorInfo(int cameraId, __unused int serviceCameraId)
 {
     struct ExynosCameraSensorInfoBase *sensorInfo = NULL;
@@ -214,6 +216,9 @@ struct ExynosCameraSensorInfoBase *createExynosCameraSensorInfo(int cameraId, __
         break;
     case SENSOR_NAME_S5K4HA:
         sensorInfo = new ExynosCameraSensor4HA(sensorId);
+        if (cameraId == CAMERA_ID_FRONT) {
+            setFrontLensInfo(sensorInfo);
+        }
         snprintf(sensorInfo->name, sizeof(sensorInfo->name), "S5K4HA");
         break;
     case SENSOR_NAME_S5K5E9:
@@ -260,6 +265,9 @@ struct ExynosCameraSensorInfoBase *createExynosCameraSensorInfo(int cameraId, __
     /* Samsung kernels use 208-210 for the SR846, SR556 and GC5035 */
     case SENSOR_NAME_SR846:
         sensorInfo = new ExynosCameraSensorSR846(sensorId);
+        if (cameraId == CAMERA_ID_FRONT) {
+            setFrontLensInfo(sensorInfo);
+        }
         snprintf(sensorInfo->name, sizeof(sensorInfo->name), "SR846");
         break;
     case SENSOR_NAME_GC5035:
@@ -613,6 +621,38 @@ ExynosCameraSensorSR846::ExynosCameraSensorSR846(int sensorId) : ExynosCameraSen
 {
     setUltraWideLensInfo(this);
 };
+
+static void setFrontLensInfo(struct ExynosCameraSensorInfoBase *info)
+{
+    info->lensFacing = ANDROID_LENS_FACING_FRONT;
+    info->orientation = FRONT_ROTATION;
+
+    info->aperture = 2.28f;
+    info->fNumber = 2.2f;
+    info->focalLength = 2.68f;
+    info->focalLengthIn35mmLength = 26;
+
+    /* fixed focus */
+    info->hyperFocalDistance = 0.0f;
+    info->minimumFocusDistance = 0.0f;
+    info->afModes = AVAILABLE_AF_MODES_FIXED;
+    info->afModesLength = ARRAY_LENGTH(AVAILABLE_AF_MODES_FIXED);
+    info->focusDistanceCalibration = ANDROID_LENS_INFO_FOCUS_DISTANCE_CALIBRATION_UNCALIBRATED;
+    info->max3aRegions[AF] = 0;
+
+    info->flashAvailable = ANDROID_FLASH_INFO_AVAILABLE_FALSE;
+    info->aeModes = AVAILABLE_AE_MODES_NOFLASH;
+    info->aeModesLength = ARRAY_LENGTH(AVAILABLE_AE_MODES_NOFLASH);
+
+    info->horizontalViewAngle[SIZE_RATIO_16_9] = 68.0f;
+    info->horizontalViewAngle[SIZE_RATIO_4_3] = 68.0f;
+    info->horizontalViewAngle[SIZE_RATIO_1_1] = 53.0f;
+    info->horizontalViewAngle[SIZE_RATIO_3_2] = 68.0f;
+    info->horizontalViewAngle[SIZE_RATIO_5_4] = 64.0f;
+    info->horizontalViewAngle[SIZE_RATIO_5_3] = 67.0f;
+    info->horizontalViewAngle[SIZE_RATIO_11_9] = 63.0f;
+    info->verticalViewAngle = 53.0f;
+}
 
 ExynosCameraSensorGC5035::ExynosCameraSensorGC5035(int sensorId) : ExynosCameraSensorGC5035Base(sensorId)
 {
