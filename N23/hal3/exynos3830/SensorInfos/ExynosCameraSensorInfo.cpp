@@ -262,6 +262,10 @@ struct ExynosCameraSensorInfoBase *createExynosCameraSensorInfo(int cameraId, __
         sensorInfo = new ExynosCameraSensorSR846(sensorId);
         snprintf(sensorInfo->name, sizeof(sensorInfo->name), "SR846");
         break;
+    case SENSOR_NAME_GC5035:
+        sensorInfo = new ExynosCameraSensorGC5035(sensorId);
+        snprintf(sensorInfo->name, sizeof(sensorInfo->name), "GC5035");
+        break;
 #else
     case SENSOR_NAME_OV12A10:
         sensorInfo = new ExynosCameraSensor12A10(sensorId);
@@ -606,6 +610,25 @@ ExynosCameraSensor4HA::ExynosCameraSensor4HA(int sensorId) : ExynosCameraSensor4
 };
 
 ExynosCameraSensorSR846::ExynosCameraSensorSR846(int sensorId) : ExynosCameraSensor4HABase(sensorId)
+{
+    if (FRONT_CAMERA_SENSOR_NAME == SENSOR_NAME_SR846) {
+        lensFacing = ANDROID_LENS_FACING_FRONT;
+        orientation = FRONT_ROTATION;
+        hyperFocalDistance = 0.0f;
+        minimumFocusDistance = 0.0f;
+        afModes = AVAILABLE_AF_MODES_FIXED;
+        afModesLength = ARRAY_LENGTH(AVAILABLE_AF_MODES_FIXED);
+        focusDistanceCalibration = ANDROID_LENS_INFO_FOCUS_DISTANCE_CALIBRATION_UNCALIBRATED;
+        max3aRegions[AF] = 0;
+        flashAvailable = ANDROID_FLASH_INFO_AVAILABLE_FALSE;
+        aeModes = AVAILABLE_AE_MODES_NOFLASH;
+        aeModesLength = ARRAY_LENGTH(AVAILABLE_AE_MODES_NOFLASH);
+    } else {
+        setUltraWideLensInfo(this);
+    }
+};
+
+ExynosCameraSensorGC5035::ExynosCameraSensorGC5035(int sensorId) : ExynosCameraSensorGC5035Base(sensorId)
 {
     setUltraWideLensInfo(this);
 };
