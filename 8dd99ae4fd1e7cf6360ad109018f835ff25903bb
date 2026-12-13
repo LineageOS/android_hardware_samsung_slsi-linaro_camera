@@ -16,6 +16,24 @@
       "message": "https://github.com/LineageOS/charter/blob/main/ai-coding-assistants.md",
       "revId": "8dd99ae4fd1e7cf6360ad109018f835ff25903bb",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "acde6428_c1e73b93",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38969
+      },
+      "writtenOn": "2026-12-13T22:37:38Z",
+      "side": 1,
+      "message": "Accidentally had two change-id hooks on my EC2 server, this commit didn\u0027t utilise AI.",
+      "parentUuid": "ac64e20e_2a1c1016",
+      "revId": "8dd99ae4fd1e7cf6360ad109018f835ff25903bb",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
