@@ -34,6 +34,24 @@
       "parentUuid": "ac64e20e_2a1c1016",
       "revId": "8dd99ae4fd1e7cf6360ad109018f835ff25903bb",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "7824a3f3_ef06ff00",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-14T08:16:02Z",
+      "side": 1,
+      "message": "\u003e this commit didn\u0027t utilise AI\n\nIt clearly did lol. The commit description looks straight up like AI",
+      "parentUuid": "acde6428_c1e73b93",
+      "revId": "8dd99ae4fd1e7cf6360ad109018f835ff25903bb",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
